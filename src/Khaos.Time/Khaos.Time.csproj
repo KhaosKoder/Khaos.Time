@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackageId>KhaosCode.Time</PackageId>
+    <Description>Deterministic and system-backed clock abstractions for Khaos applications.</Description>
+  </PropertyGroup>
+</Project>
