@@ -8,8 +8,9 @@
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(IsPackable)' != 'false'">
-    <Authors>Khaos Labs</Authors>
-    <Company>Khaos Labs</Company>
+    <Authors>Khaos</Authors>
+    <Company>Khaos</Company>
+    <PackageOutputPath>$(MSBuildThisFileDirectory)artifacts\</PackageOutputPath>
     <RepositoryUrl>https://github.com/KhaosCode/Khaos.Time</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageProjectUrl>https://github.com/KhaosCode/Khaos.Time</PackageProjectUrl>

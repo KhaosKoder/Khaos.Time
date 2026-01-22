@@ -1,61 +1,142 @@
-# Khaos.Time Versioning Guide
+# Versioning Guide
 
 ## Overview
-- This solution follows [Semantic Versioning 2.0.0](https://semver.org/).
-- Git tags are the single source of truth for every released version.
-- We use [MinVer](https://github.com/adamralph/minver) (configured in `Directory.Build.props`) to calculate `Version`, `PackageVersion`, `AssemblyVersion`, and `FileVersion` at build time.
-- All NuGet-packable projects (currently the `Khaos.Time` library that produces the `KhaosCode.Time` package) share the *same* version for any given commit.
+
+This solution uses **Semantic Versioning 2.0.0** with Git tags as the single source of truth. We rely on [MinVer](https://github.com/adamralph/minver) (configured in `Directory.Build.props`) to compute the version during every build, pack, and publish. All packable projects within this solution share the exact same version for a given commit. Test and sample projects inherit the configuration but remain non-packable.
+
+### Configuration Summary
+
+| Setting | Value |
+| --- | --- |
+| Tag Prefix | `Khaos.Time/v` |
+| Auto Increment | `minor` |
+| Default Pre-release | `alpha.0` |
+
+Example release tag: `Khaos.Time/v1.4.0`
+
+## Versioning Scripts
+
+This solution provides two scripts in the `scripts/` folder to manage versions:
+
+### Get-Version.ps1
+
+Displays current version information:
+
+```powershell
+.\scripts\Get-Version.ps1
+```
+
+Output includes:
+- Tag prefix configuration
+- Latest release tag
+- Recent release history
+- Current commit and working tree status
+
+### Tag-Release.ps1
+
+Creates release tags:
+
+```powershell
+# Create a tag locally
+.\scripts\Tag-Release.ps1 -Version 1.2.0
+
+# Create and push to origin
+.\scripts\Tag-Release.ps1 -Version 1.2.0 -Push
+
+# Overwrite an existing tag
+.\scripts\Tag-Release.ps1 -Version 1.2.0 -Push -Force
+```
 
 ## Semantic Versioning Rules
-| Segment | Meaning | Examples for this solution |
-| --- | --- | --- |
-| **MAJOR** (`X.0.0`) | Introduces backwards-incompatible API or behavior changes. | Removing a public interface from `Khaos.Time`, changing constructor signatures, or altering clock semantics in a breaking way. |
-| **MINOR** (`*.Y.0`) | Adds backwards-compatible functionality. | Introducing a new clock implementation, adding optional parameters, or providing additional extension helpers. |
-| **PATCH** (`*.*.Z`) | Backwards-compatible bug fixes and maintenance. | Fixing incorrect timestamp math, improving documentation, or refactoring without API changes. |
 
-Use this table when deciding the next version before tagging.
+- **MAJOR** (`X.y.z`): Breaking changes in public API or behavior.
+  - Examples: removing or renaming a public type, changing method signatures, altering behavior in a way that breaks existing consumers.
+- **MINOR** (`x.Y.z`): Backwards-compatible feature additions.
+  - Examples: adding new options, methods, events, or features that do not break existing code.
+- **PATCH** (`x.y.Z`): Backwards-compatible fixes and improvements.
+  - Examples: bug fixes, performance tuning, documentation updates, internal refactors without API changes.
 
-## Tagging and Releasing
-1. Ensure the working tree is clean and all tests (including coverage) pass:
+## Release Workflow
+
+1. Ensure the working tree is clean:
    ```powershell
-   cd scripts
-   .\test-with-coverage.ps1
+   .\scripts\Get-Version.ps1
    ```
-2. Decide the new SemVer (`MAJOR.MINOR.PATCH`) based on the rules above.
-3. Create and push a Git tag using the configured prefix `Khaos.Time/v`:
+
+2. Run all tests:
    ```powershell
-   git tag Khaos.Time/v1.2.0
-   git push origin Khaos.Time/v1.2.0
+   .\scripts\Test.ps1
+   # or with coverage
+   .\scripts\Test-Coverage.ps1
    ```
-4. Build and pack from the repository root:
+
+3. Decide the new SemVer (MAJOR.MINOR.PATCH) according to the rules above.
+
+4. Create and push the release tag:
    ```powershell
-   dotnet pack -c Release
+   .\scripts\Tag-Release.ps1 -Version 1.2.0 -Push
    ```
-5. Verify that every packable project produced a `.nupkg` in `src/Khaos.Time/bin/Release`, all sharing the tagged version (e.g., `KhaosCode.Time.1.2.0.nupkg`).
-6. Publish the package(s) via `dotnet nuget push` or your CI pipeline as needed.
+
+5. Build and pack:
+   ```powershell
+   .\scripts\Pack.ps1 -Configuration Release
+   ```
+
+6. Verify the package version in the `artifacts/` folder matches your tag.
+
+7. Publish the packages to your NuGet feed.
 
 ## Pre-release and Development Builds
-- Commits after the last tag automatically receive prerelease versions such as `1.3.0-alpha.1`.
-- The default prerelease label is `alpha`, as configured via `MinVerDefaultPreReleaseIdentifiers`.
-- These builds are ideal for local validation, QA, or preview feeds; only push them intentionally.
+
+- Commits after the latest tag automatically produce pre-release versions such as `1.3.0-alpha.0.1`, `1.3.0-alpha.0.2`, etc.
+- These builds are suitable for internal consumption, previews, or testing feeds but should not be published as official releases.
+- To publish a preview release, use a pre-release tag like `1.4.0-beta.1`:
+  ```powershell
+  .\scripts\Tag-Release.ps1 -Version 1.4.0-beta.1 -Push
+  ```
 
 ## Do's and Don'ts
-**Do**
-- Change versions *only* by creating Git tags with the `Khaos.Time/v` prefix.
-- Follow the SemVer rules when choosing MAJOR vs. MINOR vs. PATCH.
-- Run the build, test, and coverage scripts before tagging to ensure a releasable state.
 
-**Do Not**
-- Manually edit `<Version>` or related properties in any `.csproj` file. MinVer owns them.
-- Attempt to override MinVer by setting version properties locally—fix the tag instead.
-- Publish packages whose versions are not backed by a Git tag (unless they are intentional prereleases).
+**Do:**
+- ✅ Use `Get-Version.ps1` to check current version before releasing
+- ✅ Use `Tag-Release.ps1` to create version tags
+- ✅ Follow the SemVer rules when choosing MAJOR vs MINOR vs PATCH
+- ✅ Ensure tags are pushed to origin so CI sees the same version
 
-If you accidentally tag the wrong version, delete or retag in Git (`git tag -d ...` / `git push --delete origin ...`) and rebuild rather than hacking project files.
+**Don't:**
+- ❌ Manually edit `<Version>`, `<PackageVersion>`, etc. in project files
+- ❌ Create tags that don't follow the `{ProductName}/vX.Y.Z` pattern
+- ❌ Forget to push tags to origin
 
 ## Cheat Sheet
-- Breaking change (e.g., removing a public method): tag `Khaos.Time/v2.0.0`.
-- New feature without breaking changes (e.g., add `HighPrecisionClock`): tag `Khaos.Time/v1.3.0`.
-- Bug fix only (e.g., correct `VirtualSystemClock.Advance` math): tag `Khaos.Time/v1.2.1`.
 
-## Relation to Other Libraries
-This repository represents the standalone `KhaosCode.Time` product. Other repositories in the Khaos ecosystem manage their own version numbers and release cadence. Bundles or meta-packages should depend on the appropriate `Khaos.Time/vX.Y.Z` tags published here rather than sharing a global version.
+| Scenario | Command |
+| --- | --- |
+| Check current version | `.\scripts\Get-Version.ps1` |
+| Breaking change release | `.\scripts\Tag-Release.ps1 -Version 2.0.0 -Push` |
+| New feature release | `.\scripts\Tag-Release.ps1 -Version 1.3.0 -Push` |
+| Bug fix / patch release | `.\scripts\Tag-Release.ps1 -Version 1.2.1 -Push` |
+| Preview/beta release | `.\scripts\Tag-Release.ps1 -Version 1.4.0-beta.1 -Push` |
+
+## Relation to Other Khaos Libraries
+
+All Khaos.* repositories follow this same versioning pattern:
+- Each solution has its own tag prefix (e.g., `Khaos.Logging/v`, `Khaos.Kafka/v`)
+- Each solution maintains its own version and release cadence
+- Cross-solution dependencies use standard NuGet package references
+
+## Technical Details
+
+MinVer configuration in `Directory.Build.props`:
+
+```xml
+<PropertyGroup>
+  <MinVerTagPrefix>Khaos.Time/v</MinVerTagPrefix>
+  <MinVerAutoIncrement>minor</MinVerAutoIncrement>
+  <MinVerDefaultPreReleaseIdentifiers>alpha.0</MinVerDefaultPreReleaseIdentifiers>
+</PropertyGroup>
+```
+
+This ensures:
+- `Version`, `PackageVersion`, `AssemblyVersion`, and `FileVersion` are all derived from Git tags
+- Consistent versioning across all packable projects in the solution
