@@ -6,7 +6,7 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <PackageId>KhaosCode.Time</PackageId>
+    <PackageId>KhaosKode.Time</PackageId>
     <Description>Deterministic and system-backed clock abstractions for Khaos applications.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
